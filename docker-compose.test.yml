@@ -1,0 +1,95 @@
+services:
+  # OpenClaw gateway
+  openclaw:
+    build: .
+    ports:
+      - "18789:18789"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_PROFILE=default
+      - OPENCLAW_ENV=local
+      - OPENCLAW_MODEL=global.anthropic.claude-sonnet-4-6
+      # OPENCLAW_GATEWAY_TOKEN omitted — entrypoint auto-generates via Node.js crypto
+      - OPENCLAW_BIND=lan
+      - OPENCLAW_INSECURE_AUTH=true
+      - OPENCLAW_DISABLE_DEVICE_AUTH=true
+      - OPENCLAW_TRUSTED_PROXIES=172.16.0.0/12
+      - MCPORTER_SERVERS=knowledge=http://mcp-knowledge:8001/mcp;ops=http://mcp-ops:8002/mcp;graphmem=http://mcp-graphmem:8003/mcp
+      - MCPORTER_CONFIG=/home/openclaw/.openclaw/config/mcporter.json
+    volumes:
+      - openclaw-state:/home/openclaw/.openclaw
+      - ./agents:/opt/openclaw/default-agents:ro
+      - ~/.aws:/home/openclaw/.aws:ro
+    depends_on:
+      mcp-knowledge:
+        condition: service_healthy
+      mcp-ops:
+        condition: service_healthy
+      mcp-graphmem:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:18789/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # MCP Knowledge server
+  mcp-knowledge:
+    build: ./mcp-knowledge
+    ports:
+      - "8001:8001"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_PROFILE=default
+      - OPENSEARCH_ENDPOINT=https://localhost:9200
+      - PORT=8001
+    volumes:
+      - ~/.aws:/home/mcp/.aws:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8001/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+  # MCP Ops server
+  mcp-ops:
+    build: ./mcp-ops
+    ports:
+      - "8002:8002"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_PROFILE=default
+      - PORT=8002
+    volumes:
+      - ~/.aws:/home/mcp/.aws:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8002/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+  # MCP GraphMem server — infrastructure graph (opt-in)
+  mcp-graphmem:
+    build: ./mcp-graphmem
+    ports:
+      - "8003:8003"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_PROFILE=default
+      - PORT=8003
+      - GRAPH_FILE=/data/graphmem/graph.json
+    volumes:
+      - ~/.aws:/home/mcp/.aws:ro
+      - openclaw-state:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8003/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  openclaw-state:

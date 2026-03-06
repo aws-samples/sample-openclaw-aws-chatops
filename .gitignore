@@ -1,0 +1,51 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+*.log
+
+# Build artifacts
+/build/
+/tmp/
+node_modules/
+dist/
+
+# Docker
+.docker/
+
+# IDE
+.vscode/
+.idea/
+
+# Sensitive files
+*.pem
+*.key
+credentials.json
+.midway/
+
+# Claude Code (local context only)
+CLAUDE.md
+LEARNING.md
+WORKFLOW.md
+TODO.md
+UI-TESTING-PLAN.md
+STREAM-TEAM.md
+
+# Docs (local reference only — plans, PRFAQ, ProjectDoc)
+docs/plans/
+docs/OpenClaw-ChatOps-PRFAQ.*
+docs/OpenClaw-ChatOps-ProjectDoc.*
+docs/openclaw-architecture.drawio
+
+# Deploy logs
+deploy-*.log
+
+# AgentCore CLI generated files
+.bedrock_agentcore.yaml
+.bedrock_agentcore/
+
+# Playground (local visualization)
+playground/
+graph.json

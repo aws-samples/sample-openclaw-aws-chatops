@@ -1,0 +1,9 @@
+.git
+docs
+*.md
+.DS_Store
+node_modules
+.env
+*.log
+.docker
+test-mcp/node_modules
